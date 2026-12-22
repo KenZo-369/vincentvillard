@@ -26,45 +26,81 @@ if (!ruhig) {
   document.querySelectorAll('.reihe a[href$=".mp4"]').forEach((a) => sicht.observe(a));
 }
 
-/* Startseite: der Index projiziert das jeweilige Projekt */
+/* Startseite: der Index zeigt rechts das jeweilige Projekt, weich überblendet */
 const projektion = document.querySelector(".projektion");
-const START = "medien/reloveution-ecke.mp4";
-let aktuell = "";
+const anfang = projektion.querySelector(".anfang");
+const index = document.querySelector(".start ul");
+const ebenen = new Map();
+let aktiv = anfang;
+let wechsel, videostart;
 
-function projiziere(pfad) {
-  if (pfad === aktuell) return;
-  aktuell = pfad;
-  const bild = new Image();
-  bild.alt = "";
-  bild.src = standbild(pfad);
+function lasseLaufen(ebene, pfad) {
+  if (ruhig) return;
+  let v = ebene.querySelector("video");
+  if (!v) {
+    v = stummesVideo(pfad);
+    v.addEventListener("playing", () => ebene.classList.add("laeuft"), { once: true });
+    ebene.append(v);
+  }
+  v.play().catch(() => {});
+}
+
+function ebeneFuer(pfad) {
+  if (!ebenen.has(pfad)) {
+    const ebene = document.createElement("div");
+    ebene.className = "ebene";
+    const bild = new Image();
+    bild.alt = "";
+    bild.src = standbild(pfad);
+    ebene.append(bild);
+    projektion.append(ebene);
+    ebenen.set(pfad, ebene);
+  }
+  return ebenen.get(pfad);
+}
+
+function blendeZu(ebene, pfad) {
+  clearTimeout(videostart);
+  if (ebene === aktiv) return;
+  const vorher = aktiv;
+  aktiv = ebene;
+  const bild = ebene.querySelector("img");
   bild.decode().catch(() => {}).then(() => {
-    if (pfad !== aktuell) return;
-    projektion.classList.toggle("projekt-bild", pfad !== START);
-    projektion.replaceChildren(bild);
-    if (istVideo(pfad) && !ruhig) {
-      const v = stummesVideo(pfad);
-      v.addEventListener("playing", () => { if (pfad === aktuell) projektion.replaceChildren(v); }, { once: true });
-      v.play().catch(() => {});
-    }
+    if (aktiv !== ebene) return;
+    projektion.querySelectorAll(".ebene.an").forEach((e) => e.classList.remove("an"));
+    ebene.classList.add("an");
+    if (vorher !== anfang) vorher.querySelector("video")?.pause();
+    /* Das Video beginnt erst, wenn man auf dem Titel verweilt */
+    if (pfad && istVideo(pfad)) videostart = setTimeout(() => lasseLaufen(ebene, pfad), 600);
   });
 }
-projiziere(START);
 
-const index = document.querySelector(".start ul");
+const zeigeProjekt = (a, warten) => {
+  clearTimeout(wechsel);
+  wechsel = setTimeout(() => blendeZu(ebeneFuer(a.dataset.bild), a.dataset.bild), warten);
+};
+const zeigeAnfang = () => {
+  clearTimeout(wechsel);
+  wechsel = setTimeout(() => blendeZu(anfang), 150);
+};
+
 if (matchMedia("(hover: hover)").matches) {
   index.addEventListener("pointerover", (e) => {
     const a = e.target.closest("a");
-    if (a) projiziere(a.dataset.bild);
+    if (a) zeigeProjekt(a, 70);
   });
-  index.addEventListener("pointerleave", () => projiziere(START));
+  index.addEventListener("pointerleave", zeigeAnfang);
+  /* Bilder im Voraus laden, damit der Wechsel sofort sitzt */
+  addEventListener("load", () => index.querySelectorAll("a").forEach((a) => ebeneFuer(a.dataset.bild)));
 }
 index.addEventListener("focusin", (e) => {
-  if (e.target.matches(":focus-visible")) projiziere(e.target.dataset.bild);
+  if (e.target.matches(":focus-visible")) zeigeProjekt(e.target, 0);
 });
-index.addEventListener("focusout", () => projiziere(START));
+index.addEventListener("focusout", zeigeAnfang);
 
+lasseLaufen(anfang, "medien/reloveution-ecke.mp4");
 new IntersectionObserver(([e]) => {
-  const v = projektion.querySelector("video");
+  const v = anfang.querySelector("video");
   if (v) e.isIntersecting ? v.play().catch(() => {}) : v.pause();
 }).observe(projektion);
 
