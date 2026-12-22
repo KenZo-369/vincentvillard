@@ -1,0 +1,133 @@
+/* Hauptschrift ist Supreme (von Fontshare, eingebunden in index.html).
+   Manrope springt ein, falls Supreme nicht geladen werden kann. */
+@font-face {
+  font-family: "Schrift";
+  src: url("schrift/schrift.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* Eine Schriftgrösse für die ganze Seite: nur --groesse ändern. */
+:root {
+  --groesse: clamp(1.125rem, 0.9rem + 0.7vw, 1.625rem);
+  --zeile: calc(var(--groesse) * 1.3);
+  --rand: clamp(1rem, 1.7vw, 2rem);
+  --luecke: clamp(0.5rem, 0.8vw, 1rem);
+  --schwarz: #000;
+  --weiss: #fff;
+  --grau: #8c8c8c;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  background: var(--schwarz);
+  color: var(--weiss);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body, h1, h2, button {
+  font: 500 var(--groesse) / var(--zeile) "Supreme", "Schrift", "Helvetica Neue", Arial, sans-serif;
+}
+
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; }
+img, video { display: block; }
+button { background: none; border: 0; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--weiss); outline-offset: 4px; }
+
+.name { position: fixed; z-index: 2; top: var(--rand); left: var(--rand); }
+
+/* Startseite: links der Index, rechts die Projektion */
+.start, .projekt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  column-gap: calc(var(--rand) * 2);
+  padding-inline: var(--rand);
+}
+.start { min-height: 100svh; }
+.start nav {
+  display: flex;
+  flex-direction: column;
+  padding-block: calc(var(--rand) + var(--zeile) * 2) var(--rand);
+}
+.start li a { display: block; }
+.start ul:has(a:hover, a:focus-visible) a:not(:hover, :focus-visible) { color: var(--grau); }
+.kontakt { margin-top: auto; padding-top: var(--zeile); }
+
+.projektion { position: relative; margin-right: calc(var(--rand) * -1); overflow: hidden; }
+.projektion img, .projektion video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.projektion.projekt-bild { margin-right: 0; }
+.projektion.projekt-bild :is(img, video) {
+  inset: var(--rand) 0;
+  height: calc(100% - var(--rand) * 2);
+  object-fit: contain;
+  object-position: left top;
+}
+
+/* Projekte */
+.projekt { padding-block: var(--rand); margin-bottom: calc(var(--zeile) * 5); }
+.projekt:last-child { min-height: 100svh; margin-bottom: 0; }
+.text {
+  position: sticky;
+  top: calc(var(--rand) + var(--zeile) * 2);
+  align-self: start;
+  margin-top: calc(var(--zeile) * 2);
+  max-width: 24em;
+}
+.text p { color: var(--grau); }
+.text p + p { margin-top: var(--zeile); }
+.text a { color: var(--weiss); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.medien { display: grid; gap: var(--luecke); }
+
+/* Jede Reihe hat gleich hohe Bilder, unbeschnitten, nie höher als der Bildschirm */
+.reihe {
+  display: flex;
+  gap: var(--luecke);
+  max-width: calc((100svh - var(--rand) * 2) * var(--summe));
+}
+.reihe a { position: relative; flex: calc(var(--format) * 100) 1 0; min-width: 0; cursor: zoom-in; }
+.reihe img { width: 100%; height: auto; }
+.reihe video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Grosse Ansicht */
+.ansicht {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: var(--schwarz);
+  color: var(--weiss);
+}
+.ansicht[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.buehne { padding: var(--rand) var(--rand) 0; min-height: 0; }
+.buehne > * { width: 100%; height: 100%; object-fit: contain; }
+.bedienung { display: flex; gap: 1.5em; padding: var(--rand); }
+.bedienung button:last-child { margin-left: auto; }
+@media (hover: hover) { .bedienung button:hover { color: var(--grau); } }
+
+@media (max-width: 800px) {
+  .name { position: sticky; top: 0; left: 0; padding: var(--rand); background: var(--schwarz); }
+  .start, .projekt { grid-template-columns: minmax(0, 1fr); }
+  .start { min-height: calc(100svh - var(--rand) * 2 - var(--zeile)); grid-template-rows: auto minmax(14rem, 1fr); }
+  .start nav { padding-block: var(--zeile) var(--rand); }
+  .projektion { margin-inline: calc(var(--rand) * -1); }
+  .projekt { scroll-margin-top: calc(var(--rand) + var(--zeile)); margin-bottom: calc(var(--zeile) * 3); }
+  .text { position: static; margin-block: 0 var(--zeile); }
+  .reihe { flex-wrap: wrap; max-width: none; }
+  .reihe a { flex-basis: calc(var(--format) * 54vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
